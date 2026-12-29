@@ -3,11 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>กิจกรรมจับฉลากแสนสนุก ป.1/A</title>
+  <title>จับฉลากแสนสนุก AR Hand Tracking ป.1/A</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Kanit:wght@500;600;700&display=swap" rel="stylesheet" />
+  <!-- Confetti สำหรับพลุกระดาษ -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <!-- MediaPipe Hands สำหรับตรวจจับมือและนิ้ว -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
   <style>
     :root {
       --bg-sky: #dff4ff;
@@ -21,13 +24,10 @@
       --yellow: #ffd15c;
       --yellow-dark: #e4a924;
       --green: #42c98d;
-      --blue: #4aa8ff;
       --shadow: 0 10px 0 rgba(70, 120, 165, 0.16);
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -38,20 +38,20 @@
         radial-gradient(circle at 12% 18%, #ffe8f1 0%, transparent 28%),
         radial-gradient(circle at 88% 15%, #fff0b8 0%, transparent 30%),
         linear-gradient(180deg, var(--bg-sky) 0%, var(--bg-cream) 100%);
-      padding: 18px;
+      padding: 16px;
       display: flex;
-      flex-direction: column;
-      align-items: center;
+      justify-content: center;
+      align-items: flex-start;
     }
 
     .app-frame {
       width: 100%;
-      max-width: 1380px;
-      background: rgba(255, 255, 255, 0.78);
+      max-width: 1440px;
+      background: rgba(255, 255, 255, 0.84);
       border: 5px solid #ffffff;
       border-radius: 32px;
       box-shadow: 0 18px 40px rgba(48, 86, 128, 0.15);
-      padding: 18px 22px 24px;
+      padding: 16px 20px 22px;
     }
 
     /* ส่วนหัว */
@@ -61,7 +61,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .badge-title {
@@ -71,7 +71,7 @@
       background: #fff;
       border: 3px solid var(--border-soft);
       border-radius: 999px;
-      padding: 8px 18px;
+      padding: 7px 18px;
       box-shadow: 0 5px 0 var(--border-soft);
       font-weight: 700;
       font-size: 1.05rem;
@@ -80,12 +80,12 @@
     .room-input {
       border: 2px dashed var(--pink);
       border-radius: 12px;
-      padding: 4px 10px;
+      padding: 3px 10px;
       font-family: inherit;
       font-size: 1rem;
       font-weight: 700;
       color: var(--pink-dark);
-      width: 120px;
+      width: 110px;
       text-align: center;
       background: #fff7fa;
     }
@@ -103,7 +103,7 @@
       border-radius: 999px;
       padding: 6px 14px;
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       box-shadow: 0 4px 0 #f2c34b;
     }
 
@@ -111,25 +111,30 @@
       font-family: inherit;
       font-weight: 700;
       border: none;
-      border-radius: 18px;
-      padding: 10px 16px;
+      border-radius: 16px;
+      padding: 9px 15px;
       cursor: pointer;
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      transition: transform 0.12s ease;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
     }
 
-    .btn:active {
-      transform: translateY(3px);
-    }
+    .btn:active { transform: translateY(3px); }
 
     .btn-secondary {
       background: #eef7ff;
       color: #275b8c;
       border: 2.5px solid #9bd0ff;
       box-shadow: 0 4px 0 #9bd0ff;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #ff8db8 0%, var(--pink) 100%);
+      color: #fff;
+      border: 2.5px solid var(--pink-dark);
+      box-shadow: 0 4px 0 var(--pink-dark);
     }
 
     .btn-warning {
@@ -139,63 +144,46 @@
       box-shadow: 0 4px 0 var(--yellow-dark);
     }
 
-    .btn-primary {
-      background: linear-gradient(180deg, #ff8db8 0%, var(--pink) 100%);
-      color: #fff;
-      border: 3px solid var(--pink-dark);
-      box-shadow: 0 7px 0 var(--pink-dark);
-      font-size: 1.35rem;
-      padding: 14px 34px;
-      border-radius: 999px;
-    }
-
-    .btn-primary:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
     /* โครงสร้าง 3 คอลัมน์ */
     .board {
       display: grid;
-      grid-template-columns: 300px 1fr 340px;
-      gap: 18px;
+      grid-template-columns: 260px 1fr 290px;
+      gap: 16px;
       align-items: stretch;
     }
 
     @media (max-width: 1120px) {
-      .board {
-        grid-template-columns: 1fr;
-      }
+      .board { grid-template-columns: 1fr; }
     }
 
     .panel {
       background: var(--card-bg);
       border: 3.5px solid var(--border-soft);
-      border-radius: 26px;
-      padding: 16px;
+      border-radius: 24px;
+      padding: 14px;
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
     .panel-title {
       margin: 0;
-      font-size: 1.15rem;
+      font-size: 1.08rem;
       font-weight: 700;
       text-align: center;
       color: #2c557d;
     }
 
-    /* คอลัมน์ซ้าย: รายชื่อนักเรียน */
+    /* รายชื่อนักเรียนฝั่งซ้าย */
     .student-list {
       list-style: none;
       margin: 0;
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      max-height: 360px;
+      gap: 7px;
+      max-height: 410px;
       overflow-y: auto;
       padding-right: 4px;
     }
@@ -204,19 +192,12 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 8px 12px;
-      border-radius: 16px;
+      padding: 7px 11px;
+      border-radius: 14px;
       background: #f5fbff;
       border: 2px solid #cbe8fc;
       font-weight: 700;
-      transition: all 0.2s ease;
-    }
-
-    .student-item.active-roll {
-      background: #fff1b8;
-      border-color: #f4b41a;
-      transform: scale(1.03);
+      font-size: 0.92rem;
     }
 
     .student-item.winner {
@@ -227,264 +208,156 @@
       text-decoration: line-through;
     }
 
-    .student-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .avatar {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      background: #ffe3ee;
-      font-size: 1rem;
-    }
-
     .edit-area {
       display: none;
       flex-direction: column;
       gap: 8px;
     }
 
-    .edit-area.show {
-      display: flex;
-    }
+    .edit-area.show { display: flex; }
 
     textarea {
       width: 100%;
-      min-height: 150px;
-      border-radius: 16px;
+      min-height: 140px;
+      border-radius: 14px;
       border: 2.5px solid var(--border-soft);
-      padding: 10px;
+      padding: 8px;
       font-family: inherit;
-      font-size: 0.95rem;
-      resize: vertical;
+      font-size: 0.9rem;
     }
 
     .option-row {
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       color: var(--muted);
     }
 
-    /* คอลัมน์กลาง: เวทีจับฉลาก */
-    .stage {
-      background: linear-gradient(180deg, #fffdf4 0%, #fff2f8 100%);
+    /* เวที AR ตรงกลาง */
+    .stage-panel {
+      background: #ffffff;
       border: 4px solid #ffd56b;
-      border-radius: 28px;
-      padding: 22px 18px;
+      border-radius: 26px;
+      padding: 12px;
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .stage-hint {
       text-align: center;
-      position: relative;
-      overflow: hidden;
-      min-height: 520px;
-    }
-
-    .hero-heading {
-      margin: 0;
-      font-size: clamp(1.7rem, 3vw, 2.5rem);
       font-weight: 700;
-      color: #ff4f93;
-      text-shadow: 0 3px 0 #fff, 0 6px 0 rgba(255, 111, 165, 0.22);
+      font-size: 1rem;
+      color: #d9417c;
+      background: #fff3f8;
+      border: 2px dashed #ff9bc2;
+      border-radius: 999px;
+      padding: 6px 14px;
     }
 
-    .room-sub {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: #3678b5;
-      margin-top: 2px;
-    }
-
-    .gift-stage {
-      position: relative;
-      width: 240px;
-      height: 240px;
-      display: grid;
-      place-items: center;
-      margin: 12px 0;
-    }
-
-    .gift-glow {
-      position: absolute;
-      width: 210px;
-      height: 210px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 224, 102, 0.85) 0%, rgba(255, 224, 102, 0) 70%);
-      animation: pulseGlow 2.2s infinite ease-in-out;
-    }
-
-    @keyframes pulseGlow {
-      0%, 100% { transform: scale(0.92); opacity: 0.7; }
-      50% { transform: scale(1.12); opacity: 1; }
-    }
-
-    .gift-box {
-      font-size: 7.5rem;
-      line-height: 1;
-      z-index: 2;
-      user-select: none;
-      transition: transform 0.25s ease;
-    }
-
-    .gift-box.shaking {
-      animation: shakeGift 0.22s infinite ease-in-out;
-    }
-
-    @keyframes shakeGift {
-      0% { transform: rotate(-10deg) scale(1.06); }
-      50% { transform: rotate(10deg) scale(1.12); }
-      100% { transform: rotate(-10deg) scale(1.06); }
-    }
-
-    .gift-box.opened {
-      transform: scale(1.22);
-    }
-
-    .rolling-name {
-      min-height: 68px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: clamp(1.5rem, 2.8vw, 2.3rem);
-      font-weight: 700;
-      color: #21466b;
-      background: #ffffff;
-      border: 3px dashed #7cc4ff;
-      border-radius: 22px;
-      padding: 10px 24px;
-      width: min(100%, 440px);
-      margin-bottom: 14px;
-    }
-
-    .countdown-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(37, 56, 88, 0.55);
-      backdrop-filter: blur(3px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 10;
-      color: #fff;
-      font-size: 6rem;
-      font-weight: 700;
-      text-shadow: 0 8px 0 var(--pink-dark);
-    }
-
-    .countdown-overlay.show {
-      display: flex;
-    }
-
-    /* คอลัมน์ขวา: AI Motion & ผลลัพธ์ */
-    .camera-box {
+    .ar-viewport {
       position: relative;
       width: 100%;
       aspect-ratio: 4 / 3;
       border-radius: 20px;
       overflow: hidden;
-      background: #1d2c3d;
+      background: linear-gradient(180deg, #cbeeff 0%, #fff4d9 100%);
       border: 3px solid #79c2ff;
+      touch-action: none;
+      user-select: none;
     }
 
-    video, .motion-canvas {
+    #video {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transform: scaleX(-1); /* สะท้อนภาพเหมือนกระจกให้เด็กโบกมือง่าย */
+      transform: scaleX(-1); /* สะท้อนภาพเหมือนกระจก */
+      opacity: 0;
+      transition: opacity 0.3s ease;
     }
 
-    .motion-canvas {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      opacity: 0.55;
+    #video.active { opacity: 1; }
+
+    #gameCanvas {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 2;
+      cursor: grab;
     }
 
-    .camera-placeholder {
+    #gameCanvas:active { cursor: grabbing; }
+
+    /* หน้าต่างเฉลยชื่อผู้โชคดีบนเวที */
+    .reveal-popup {
       position: absolute;
       inset: 0;
-      display: flex;
-      flex-direction: column;
+      background: rgba(37, 56, 88, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
       align-items: center;
       justify-content: center;
-      color: #dceeff;
-      font-size: 0.95rem;
-      padding: 12px;
-      text-align: center;
-      background: #23384d;
+      z-index: 10;
+      padding: 20px;
     }
 
-    .meter-wrap {
-      background: #eef6fc;
-      border-radius: 999px;
-      height: 16px;
-      overflow: hidden;
+    .reveal-popup.show { display: flex; }
+
+    .reveal-box {
+      background: linear-gradient(180deg, #fffdf0 0%, #ffe8f1 100%);
+      border: 5px solid #ffd15c;
+      border-radius: 30px;
+      padding: 26px 36px;
+      text-align: center;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.25);
+      animation: popIn 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+      max-width: 420px;
+      width: 100%;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.5); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .reveal-emoji { font-size: 4.5rem; line-height: 1; }
+    .reveal-title { font-size: 1.3rem; font-weight: 700; color: #ff4f93; margin-top: 8px; }
+    .reveal-name { font-size: 2.3rem; font-weight: 700; color: #1d3c5e; margin: 10px 0 18px; }
+
+    /* คอลัมน์ขวา */
+    .status-box {
+      background: #f0f8ff;
       border: 2px solid #b5defa;
-    }
-
-    .meter-bar {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #42c98d, #ffd15c, #ff6fa5);
-      transition: width 0.1s linear;
-    }
-
-    .status-text {
-      font-size: 0.92rem;
+      border-radius: 16px;
+      padding: 10px;
+      font-size: 0.9rem;
       font-weight: 700;
-      color: #2f5b85;
+      color: #275b8c;
       text-align: center;
-    }
-
-    .controls-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .controls-row .btn {
-      flex: 1;
-      justify-content: center;
-      padding: 8px 10px;
-      font-size: 0.88rem;
     }
 
     .winner-card {
       background: linear-gradient(180deg, #fff8db 0%, #ffe6f0 100%);
       border: 3px solid #ff9bc2;
-      border-radius: 22px;
-      padding: 14px;
+      border-radius: 20px;
+      padding: 12px;
       text-align: center;
     }
 
-    .winner-label {
-      font-size: 0.95rem;
-      color: #b83b6e;
-      font-weight: 700;
-    }
-
-    .winner-name {
-      font-size: 1.75rem;
-      font-weight: 700;
-      color: #1d3c5e;
-      margin: 4px 0;
-    }
+    .winner-label { font-size: 0.9rem; color: #b83b6e; font-weight: 700; }
+    .winner-name { font-size: 1.65rem; font-weight: 700; color: #1d3c5e; margin: 4px 0; }
 
     .history-chips {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
       justify-content: center;
-      margin-top: 6px;
+      margin-top: 8px;
     }
 
     .chip {
@@ -492,8 +365,16 @@
       border: 1.5px solid #ffd0e2;
       border-radius: 999px;
       padding: 3px 10px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: #6b4c5c;
+    }
+
+    .guide-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.86rem;
+      color: #4f647d;
+      line-height: 1.6;
     }
   </style>
 </head>
@@ -502,23 +383,22 @@
     <!-- แถบด้านบน -->
     <header class="topbar">
       <div class="badge-title">
-        <span>🎁 กิจกรรมจับฉลากแสนสนุก</span>
+        <span>🎁 จับฉลาก AR หยิบของขวัญ</span>
         <input id="roomInput" class="room-input" type="text" value="ป.1/A" aria-label="ชื่อห้องเรียน" />
       </div>
 
       <div class="stats-group">
         <div class="stat-pill">👦👧 ทั้งหมด: <span id="totalCount">0</span> คน</div>
-        <div class="stat-pill">🎉 ได้รับแล้ว: <span id="drawnCount">0</span> คน</div>
+        <div class="stat-pill">🎉 จับแล้ว: <span id="drawnCount">0</span> คน</div>
         <button id="toggleEditBtn" class="btn btn-secondary" type="button">✏️ แก้ไขรายชื่อ</button>
-        <button id="resetBtn" class="btn btn-warning" type="button">🔄 รีเซ็ต</button>
+        <button id="resetBtn" class="btn btn-warning" type="button">🔄 รีเซ็ตทั้งหมด</button>
       </div>
     </header>
 
-    <!-- กระดานหลัก 3 ส่วน -->
     <main class="board">
       <!-- ฝั่งซ้าย: รายชื่อนักเรียน -->
       <aside class="panel">
-        <h2 class="panel-title">📋 รายชื่อนักเรียน</h2>
+        <h2 class="panel-title">📋 รายชื่อนักเรียน (<span id="roomDisplay">ป.1/A</span>)</h2>
 
         <div id="editArea" class="edit-area">
           <textarea id="namesTextarea" placeholder="พิมพ์ชื่อนักเรียนบรรทัดละ 1 คน..."></textarea>
@@ -529,60 +409,56 @@
 
         <label class="option-row">
           <input id="excludeWinnerCheckbox" type="checkbox" checked />
-          ตัดชื่อคนที่ได้ไปแล้วออกจากการสุ่ม
+          ตัดชื่อคนที่ได้ไปแล้วออก
         </label>
       </aside>
 
-      <!-- ตรงกลาง: เวทีจับฉลาก -->
-      <section class="stage">
-        <div id="countdownOverlay" class="countdown-overlay">3</div>
-
-        <div>
-          <h1 class="hero-heading">สุขสันต์วันจับฉลาก!</h1>
-          <div id="roomDisplay" class="room-sub">ป.1/A</div>
+      <!-- ตรงกลาง: เวที AR ใช้มือหยิบของขวัญลากใส่กล่อง -->
+      <section class="stage-panel">
+        <div class="stage-hint">
+          🤏 ยกมือ "จีบนิ้วโป้ง+นิ้วชี้" เพื่อจับของขวัญ แล้วลากมาปล่อยในกล่องด้านล่าง! (หรือใช้เมาส์ลากก็ได้)
         </div>
 
-        <div class="gift-stage">
-          <div class="gift-glow"></div>
-          <div id="giftBox" class="gift-box" aria-hidden="true">🎁</div>
-        </div>
-
-        <div id="rollingName" class="rolling-name">พร้อมแล้วกดหรือโบกมือเลย!</div>
-
-        <button id="drawBtn" class="btn btn-primary" type="button">🎉 เริ่มจับฉลาก!</button>
-      </section>
-
-      <!-- ฝั่งขวา: กล้อง AI Motion และผลลัพธ์ -->
-      <aside class="panel">
-        <h2 class="panel-title">📷 AI Motion จับการเคลื่อนไหว</h2>
-
-        <div class="camera-box">
+        <div class="ar-viewport">
           <video id="video" playsinline muted autoplay></video>
-          <canvas id="motionCanvas" class="motion-canvas"></canvas>
-          <div id="cameraPlaceholder" class="camera-placeholder">
-            <div>กด "เปิดกล้อง" แล้วโบกมือหน้าจอ<br />เพื่อเริ่มจับฉลากอัตโนมัติ</div>
+          <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+          <!-- ป๊อปอัปแสดงชื่อเมื่อหยิบของขวัญลงกล่องสำเร็จ -->
+          <div id="revealPopup" class="reveal-popup">
+            <div class="reveal-box">
+              <div id="revealEmoji" class="reveal-emoji">🎊</div>
+              <div class="reveal-title">ยินดีด้วยจ้า! จับได้ชื่อ...</div>
+              <div id="revealName" class="reveal-name">-</div>
+              <button id="closeRevealBtn" class="btn btn-primary" type="button">✨ จับคนต่อไป!</button>
+            </div>
           </div>
         </div>
+      </section>
 
-        <div class="meter-wrap" title="ระดับการเคลื่อนไหว">
-          <div id="motionMeter" class="meter-bar"></div>
+      <!-- ฝั่งขวา: ควบคุมกล้อง & ผลลัพธ์ -->
+      <aside class="panel">
+        <h2 class="panel-title">🖐️ ระบบ AI จับมือ</h2>
+
+        <button id="toggleCamBtn" class="btn btn-primary" style="justify-content:center;" type="button">
+          🎥 เปิดกล้องใช้มือจับ
+        </button>
+
+        <button id="soundToggleBtn" class="btn btn-secondary" style="justify-content:center;" type="button">
+          🔊 เสียง: เปิด
+        </button>
+
+        <div id="aiStatus" class="status-box">
+          สถานะ: ยังไม่ได้เปิดกล้อง<br />(ตอนนี้ใช้เมาส์/นิ้วแตะจอลากเล่นได้)
         </div>
 
-        <div id="motionStatus" class="status-text">ตรวจจับการเคลื่อนไหว: ปิดอยู่</div>
-
-        <label class="option-row">
-          ความไว:
-          <input id="sensitivityRange" type="range" min="8" max="45" value="20" style="flex:1;" />
-          <span id="sensitivityValue">20</span>
-        </label>
-
-        <div class="controls-row">
-          <button id="toggleCamBtn" class="btn btn-secondary" type="button">🎥 เปิดกล้อง</button>
-          <button id="soundToggleBtn" class="btn btn-secondary" type="button">🔊 เสียง: เปิด</button>
-        </div>
+        <ul class="guide-list">
+          <li><strong>จีบนิ้ว (Pinch):</strong> เอานิ้วโป้งแตะนิ้วชี้ที่ของขวัญเพื่อหยิบ</li>
+          <li><strong>ลากลงกล่อง:</strong> ขยับมือลากของขวัญมาวางในกล่องชมพูด้านล่าง</li>
+          <li><strong>ปล่อยมือ:</strong> กางนิ้วออกเพื่อปล่อยของขวัญและเปิดชื่อ!</li>
+        </ul>
 
         <div class="winner-card">
-          <div class="winner-label">✨ ยินดีด้วยจ้า! ✨</div>
+          <div class="winner-label">🏆 ผู้โชคดีล่าสุด</div>
           <div id="winnerName" class="winner-name">-</div>
           <div id="historyChips" class="history-chips"></div>
         </div>
@@ -590,33 +466,40 @@
     </main>
   </div>
 
-  <!-- Canvas ซ่อนไว้สำหรับคำนวณ Frame Differencing -->
-  <canvas id="processCanvas" width="160" height="120" style="display:none;"></canvas>
-
   <script>
-    // รายชื่อเริ่มต้น (ปรับแก้ได้ผ่านปุ่ม "แก้ไขรายชื่อ")
+    // รายชื่อนักเรียนเริ่มต้น
     const DEFAULT_NAMES = [
       "น้องปั้น", "น้องฟ้า", "น้องท้อง", "น้องแท้น", "น้องมิทช์", "น้องพลอย",
       "น้องกอแก้ว", "น้องแพรว", "น้องต้นกล้า", "น้องใบหม่อน", "น้องภูมิ", "น้องอิงฟ้า",
-      "น้องวิน", "น้องข้าวหอม", "น้องกันต์", "น้องน้ำมนต์", "น้องพีท", "น้องมะปราง",
-      "น้องธาม", "น้องปลายฝน", "น้องคิม", "น้องอันดา", "น้องบอส", "น้องใบบัว",
-      "น้องเจมส์", "น้องมีนา", "น้องฟลุ๊ค", "น้องซาร่า"
+      "น้องวิน", "น้องข้าวหอม", "น้องกันต์", "น้องน้ำมนต์", "น้องพีท", "น้องมะปราง"
     ];
 
-    const AVATARS = ["🧒", "👧", "🐻", "🐰", "🦊", "🐼", "🐱", "🐸"];
+    const GIFT_EMOJIS = ["🎁", "🧸", "🎀", "🎈", "⭐", "🍬"];
 
     let students = [...DEFAULT_NAMES];
     let winners = [];
-    let isDrawing = false;
     let soundEnabled = true;
+    let isPopupOpen = false;
 
-    // ตัวแปรสำหรับกล้องและ Motion Detection
-    let stream = null;
-    let rafId = null;
-    let prevFrameData = null;
-    let motionCooldown = 0;
+    // สถานะของขวัญบนจอ
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+
+    const dropBox = { x: W / 2 - 125, y: H - 155, w: 250, h: 130 };
+    let gifts = [];
+    let grabbedGift = null;
+
+    // ตำแหน่งเคอร์เซอร์ (จากมือ AI หรือเมาส์)
+    let pointer = { x: W / 2, y: H / 2, pinching: false, active: false, source: "mouse" };
+    let handActive = false;
+    let camStream = null;
+    let handsModel = null;
+    let processingFrame = false;
 
     // อ้างอิง DOM
+    const video = document.getElementById("video");
     const roomInput = document.getElementById("roomInput");
     const roomDisplay = document.getElementById("roomDisplay");
     const totalCountEl = document.getElementById("totalCount");
@@ -628,43 +511,30 @@
     const saveNamesBtn = document.getElementById("saveNamesBtn");
     const excludeWinnerCheckbox = document.getElementById("excludeWinnerCheckbox");
     const resetBtn = document.getElementById("resetBtn");
-
-    const giftBox = document.getElementById("giftBox");
-    const rollingNameEl = document.getElementById("rollingName");
-    const drawBtn = document.getElementById("drawBtn");
-    const countdownOverlay = document.getElementById("countdownOverlay");
-
-    const video = document.getElementById("video");
-    const cameraPlaceholder = document.getElementById("cameraPlaceholder");
     const toggleCamBtn = document.getElementById("toggleCamBtn");
     const soundToggleBtn = document.getElementById("soundToggleBtn");
-    const motionStatusEl = document.getElementById("motionStatus");
-    const motionMeterEl = document.getElementById("motionMeter");
-    const sensitivityRange = document.getElementById("sensitivityRange");
-    const sensitivityValueEl = document.getElementById("sensitivityValue");
-
-    const processCanvas = document.getElementById("processCanvas");
-    const processCtx = processCanvas.getContext("2d", { willReadFrequently: true });
-    const motionCanvas = document.getElementById("motionCanvas");
-    const motionCtx = motionCanvas.getContext("2d");
-
+    const aiStatusEl = document.getElementById("aiStatus");
     const winnerNameEl = document.getElementById("winnerName");
     const historyChipsEl = document.getElementById("historyChips");
+    const revealPopup = document.getElementById("revealPopup");
+    const revealEmojiEl = document.getElementById("revealEmoji");
+    const revealNameEl = document.getElementById("revealName");
+    const closeRevealBtn = document.getElementById("closeRevealBtn");
 
-    // Web Audio API สำหรับเสียงเอฟเฟกต์แบบไม่ต้องโหลดไฟล์
+    // Web Audio API สำหรับเสียงเอฟเฟกต์
     let audioCtx = null;
-    function playTone(freq, duration = 0.08, type = "sine", volume = 0.12) {
+    function playTone(freq, duration = 0.09, type = "sine", vol = 0.12) {
       if (!soundEnabled) return;
       if (!audioCtx) {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) return;
-        audioCtx = new AudioContextClass();
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
       }
+      if (!audioCtx) return;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = type;
       osc.frequency.value = freq;
-      gain.gain.value = volume;
+      gain.gain.value = vol;
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start();
@@ -672,29 +542,44 @@
     }
 
     function playCelebration() {
-      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-        setTimeout(() => playTone(freq, 0.18, "triangle", 0.16), idx * 95);
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        setTimeout(() => playTone(f, 0.2, "triangle", 0.16), i * 95);
       });
     }
 
-    function renderAll() {
+    // สร้างของขวัญลอยรอบๆ ด้านบน
+    function spawnGifts() {
+      gifts = GIFT_EMOJIS.map((emoji, i) => {
+        const cols = 3;
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const homeX = 160 + col * 240;
+        const homeY = 120 + row * 125;
+        return {
+          id: i,
+          emoji,
+          homeX,
+          homeY,
+          x: homeX,
+          y: homeY,
+          r: 46,
+          phase: Math.random() * Math.PI * 2
+        };
+      });
+      grabbedGift = null;
+    }
+
+    function renderUI() {
       roomDisplay.textContent = roomInput.value.trim() || "ป.1/A";
       totalCountEl.textContent = students.length;
       drawnCountEl.textContent = winners.length;
 
       studentListEl.innerHTML = "";
-      students.forEach((name, index) => {
-        const isWinner = winners.includes(name);
+      students.forEach((name) => {
+        const isWin = winners.includes(name);
         const li = document.createElement("li");
-        li.className = "student-item" + (isWinner ? " winner" : "");
-        li.dataset.name = name;
-        li.innerHTML = `
-          <span class="student-left">
-            <span class="avatar">${AVATARS[index % AVATARS.length]}</span>
-            <span>${escapeHtml(name)}</span>
-          </span>
-          <span>${isWinner ? "✅" : "🎁"}</span>
-        `;
+        li.className = "student-item" + (isWin ? " winner" : "");
+        li.innerHTML = `<span>${escapeHtml(name)}</span><span>${isWin ? "✅" : "🎁"}</span>`;
         studentListEl.appendChild(li);
       });
 
@@ -711,181 +596,287 @@
     }
 
     function getPool() {
-      if (!excludeWinnerCheckbox.checked) return [...students];
-      const pool = students.filter((n) => !winners.includes(n));
-      return pool;
+      return excludeWinnerCheckbox.checked
+        ? students.filter((n) => !winners.includes(n))
+        : [...students];
     }
 
-    function sleep(ms) {
-      return new Promise((resolve) => setTimeout(resolve, ms));
+    // เช็กว่าจุด (x, y) อยู่ในกล่องรับของขวัญหรือไม่
+    function isInsideDropBox(x, y) {
+      return (
+        x >= dropBox.x &&
+        x <= dropBox.x + dropBox.w &&
+        y >= dropBox.y &&
+        y <= dropBox.y + dropBox.h
+      );
     }
 
-    async function startDraw(withCountdown = false) {
-      if (isDrawing) return;
-
+    function triggerReveal(gift) {
       const pool = getPool();
       if (pool.length === 0) {
-        alert("จับครบทุกคนแล้ว! กดปุ่ม 'รีเซ็ต' เพื่อเริ่มใหม่ได้เลยครับ");
+        alert("จับครบทุกคนแล้ว! กดปุ่ม 'รีเซ็ตทั้งหมด' เพื่อเริ่มใหม่นะครับ");
+        gift.x = gift.homeX;
+        gift.y = gift.homeY;
         return;
       }
 
-      isDrawing = true;
-      drawBtn.disabled = true;
-      giftBox.classList.remove("opened");
-      giftBox.classList.add("shaking");
-
-      if (withCountdown) {
-        countdownOverlay.classList.add("show");
-        for (let n = 3; n >= 1; n--) {
-          countdownOverlay.textContent = n;
-          playTone(440 + (4 - n) * 110, 0.14, "sine", 0.14);
-          await sleep(650);
-        }
-        countdownOverlay.classList.remove("show");
-      }
-
-      // สุ่มหมุนชื่อแบบค่อยๆ ช้าลง
-      const totalTicks = 28;
-      for (let i = 0; i < totalTicks; i++) {
-        const candidate = pool[Math.floor(Math.random() * pool.length)];
-        rollingNameEl.textContent = candidate;
-        highlightRollingStudent(candidate);
-        playTone(620 + (i % 5) * 60, 0.045, "square", 0.04);
-        await sleep(45 + i * 9);
-      }
-
       const chosen = pool[Math.floor(Math.random() * pool.length)];
-      rollingNameEl.textContent = `🎊 ${chosen} 🎊`;
+      if (!winners.includes(chosen)) winners.push(chosen);
+
       winnerNameEl.textContent = chosen;
-      highlightRollingStudent(chosen);
-
-      if (!winners.includes(chosen)) {
-        winners.push(chosen);
-      }
-
-      giftBox.classList.remove("shaking");
-      giftBox.classList.add("opened");
-      giftBox.textContent = "🎊";
-      setTimeout(() => {
-        giftBox.textContent = "🎁";
-      }, 1800);
+      revealEmojiEl.textContent = gift.emoji;
+      revealNameEl.textContent = chosen;
+      revealPopup.classList.add("show");
+      isPopupOpen = true;
 
       playCelebration();
-      launchConfetti();
-      renderAll();
-
-      motionCooldown = Date.now() + 4500; // กันการจับซ้ำทันทีหลังได้ผู้โชคดี
-      isDrawing = false;
-      drawBtn.disabled = false;
+      if (typeof confetti === "function") {
+        confetti({ particleCount: 120, spread: 85, origin: { y: 0.6 } });
+      }
+      renderUI();
     }
 
-    function highlightRollingStudent(name) {
-      document.querySelectorAll(".student-item").forEach((el) => {
-        el.classList.toggle("active-roll", el.dataset.name === name);
+    // อัปเดตตรรกะการหยิบ/ปล่อยของขวัญ
+    function updateInteraction() {
+      if (isPopupOpen) return;
+
+      if (pointer.pinching) {
+        if (!grabbedGift) {
+          // หาของขวัญที่ใกล้ที่สุดและอยู่ในระยะหยิบ
+          for (let i = gifts.length - 1; i >= 0; i--) {
+            const g = gifts[i];
+            const dist = Math.hypot(pointer.x - g.x, pointer.y - g.y);
+            if (dist < g.r + 22) {
+              grabbedGift = g;
+              playTone(680, 0.08, "sine", 0.14);
+              break;
+            }
+          }
+        }
+        if (grabbedGift) {
+          grabbedGift.x += (pointer.x - grabbedGift.x) * 0.45;
+          grabbedGift.y += (pointer.y - grabbedGift.y) * 0.45;
+        }
+      } else {
+        if (grabbedGift) {
+          const g = grabbedGift;
+          grabbedGift = null;
+          if (isInsideDropBox(g.x, g.y)) {
+            triggerReveal(g);
+          } else {
+            // เด้งกลับตำแหน่งเดิม
+            g.x = g.homeX;
+            g.y = g.homeY;
+          }
+        }
+      }
+    }
+
+    // วาดภาพทั้งหมดลงบน Canvas
+    function drawLoop(time) {
+      updateInteraction();
+      ctx.clearRect(0, 0, W, H);
+
+      // 1. วาดกล่องเป้าหมายด้านล่าง (Drop Zone)
+      const hoveringBox = grabbedGift && isInsideDropBox(grabbedGift.x, grabbedGift.y);
+      ctx.save();
+      ctx.fillStyle = hoveringBox ? "rgba(255, 111, 165, 0.92)" : "rgba(255, 255, 255, 0.88)";
+      ctx.strokeStyle = hoveringBox ? "#ffd15c" : "#ff6fa5";
+      ctx.lineWidth = hoveringBox ? 7 : 5;
+      ctx.setLineDash([14, 10]);
+      roundRect(ctx, dropBox.x, dropBox.y, dropBox.w, dropBox.h, 28);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = hoveringBox ? "#ffffff" : "#d9417c";
+      ctx.font = "700 24px Mali, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(hoveringBox ? "ปล่อยมือได้เลย!" : "📥 วางของขวัญที่นี่", dropBox.x + dropBox.w / 2, dropBox.y + dropBox.h / 2 - 12);
+      ctx.font = "600 18px Mali, sans-serif";
+      ctx.fillText(hoveringBox ? "เปิดดูชื่อผู้โชคดี 🎉" : "ลากมาใส่กล่องเพื่อสุ่มชื่อ", dropBox.x + dropBox.w / 2, dropBox.y + dropBox.h / 2 + 24);
+      ctx.restore();
+
+      // 2. วาดของขวัญที่ลอยอยู่
+      gifts.forEach((g) => {
+        if (g !== grabbedGift) {
+          const floatY = Math.sin(time * 0.0025 + g.phase) * 8;
+          drawGift(g.x, g.y + floatY, g.r, g.emoji, false);
+        }
       });
+
+      // วาดชิ้นที่กำลังถูกหยิบไว้ด้านบนสุด
+      if (grabbedGift) {
+        drawGift(grabbedGift.x, grabbedGift.y, grabbedGift.r * 1.18, grabbedGift.emoji, true);
+      }
+
+      // 3. วาดตัวชี้ตำแหน่งมือ (เมื่อเปิดกล้อง AI)
+      if (handActive && pointer.active) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(pointer.x, pointer.y, pointer.pinching ? 20 : 26, 0, Math.PI * 2);
+        ctx.fillStyle = pointer.pinching ? "rgba(255, 111, 165, 0.75)" : "rgba(74, 168, 255, 0.45)";
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+
+        ctx.font = "22px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(pointer.pinching ? "✊" : "✋", pointer.x, pointer.y);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(drawLoop);
     }
 
-    function launchConfetti() {
-      if (typeof confetti !== "function") return;
-      confetti({
-        particleCount: 110,
-        spread: 80,
-        origin: { y: 0.6 }
-      });
+    function drawGift(x, y, r, emoji, isGrabbed) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = isGrabbed ? "#fff3b0" : "rgba(255, 255, 255, 0.92)";
+      ctx.fill();
+      ctx.lineWidth = isGrabbed ? 6 : 4;
+      ctx.strokeStyle = isGrabbed ? "#ff6fa5" : "#ffd15c";
+      ctx.stroke();
+
+      ctx.font = `${Math.round(r * 1.05)}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(emoji, x, y + 3);
+      ctx.restore();
     }
 
-    // ระบบจับการเคลื่อนไหว (Frame Differencing)
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    // ---- ระบบควบคุมด้วยเมาส์/ทัชสกรีน (สำรอง) ----
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * W,
+        y: ((e.clientY - rect.top) / rect.height) * H
+      };
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (handActive) return;
+      const pos = getCanvasCoords(e);
+      pointer = { x: pos.x, y: pos.y, pinching: true, active: true, source: "mouse" };
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (handActive || !pointer.pinching) return;
+      const pos = getCanvasCoords(e);
+      pointer.x = pos.x;
+      pointer.y = pos.y;
+    });
+
+    window.addEventListener("pointerup", () => {
+      if (handActive) return;
+      pointer.pinching = false;
+    });
+
+    // ---- ระบบ AI Hand Tracking (MediaPipe Hands) ----
     async function toggleCamera() {
-      if (stream) {
+      if (camStream) {
         stopCamera();
         return;
       }
 
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: 640, height: 480, facingMode: "user" },
+        aiStatusEl.textContent = "กำลังโหลดกล้องและ AI ตรวจจับมือ...";
+        camStream = await navigator.mediaDevices.getUserMedia({
+          video: { width: 800, height: 600, facingMode: "user" },
           audio: false
         });
-        video.srcObject = stream;
-        cameraPlaceholder.style.display = "none";
+        video.srcObject = camStream;
+        video.classList.add("active");
+        handActive = true;
         toggleCamBtn.textContent = "⏹️ ปิดกล้อง";
-        motionStatusEl.textContent = "ตรวจจับการเคลื่อนไหว: โบกมือหน้ากล้องได้เลย!";
-        prevFrameData = null;
-        detectMotionLoop();
+
+        if (!handsModel) {
+          handsModel = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+          });
+          handsModel.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.65,
+            minTrackingConfidence: 0.6
+          });
+          handsModel.onResults(onHandResults);
+        }
+
+        aiStatusEl.textContent = "พร้อมใช้งาน! ยกมือจีบนิ้วเพื่อหยิบของขวัญเลย";
+        processVideoFrame();
       } catch (err) {
-        motionStatusEl.textContent = "ไม่สามารถเปิดกล้องได้ (กรุณาอนุญาตสิทธิ์กล้องหรือใช้ HTTPS/localhost)";
+        aiStatusEl.textContent = "เปิดกล้องไม่ได้ กรุณาอนุญาตสิทธิ์กล้อง หรือใช้เมาส์ลากแทนนะครับ";
       }
     }
 
     function stopCamera() {
-      if (rafId) cancelAnimationFrame(rafId);
-      if (stream) {
-        stream.getTracks().forEach((t) => t.stop());
-        stream = null;
+      handActive = false;
+      pointer.active = false;
+      pointer.pinching = false;
+      video.classList.remove("active");
+      if (camStream) {
+        camStream.getTracks().forEach((t) => t.stop());
+        camStream = null;
       }
       video.srcObject = null;
-      motionCtx.clearRect(0, 0, motionCanvas.width, motionCanvas.height);
-      cameraPlaceholder.style.display = "flex";
-      toggleCamBtn.textContent = "🎥 เปิดกล้อง";
-      motionMeterEl.style.width = "0%";
-      motionStatusEl.textContent = "ตรวจจับการเคลื่อนไหว: ปิดอยู่";
+      toggleCamBtn.textContent = "🎥 เปิดกล้องใช้มือจับ";
+      aiStatusEl.textContent = "ปิดกล้องแล้ว (ใช้เมาส์ลากเล่นได้)";
     }
 
-    function detectMotionLoop() {
-      if (!stream) return;
-
-      const w = processCanvas.width;
-      const h = processCanvas.height;
-      motionCanvas.width = w;
-      motionCanvas.height = h;
-
-      processCtx.drawImage(video, 0, 0, w, h);
-      const frame = processCtx.getImageData(0, 0, w, h);
-      const data = frame.data;
-
-      const overlay = motionCtx.createImageData(w, h);
-      let changedPixels = 0;
-
-      if (prevFrameData) {
-        for (let i = 0; i < data.length; i += 4) {
-          const diff =
-            Math.abs(data[i] - prevFrameData[i]) +
-            Math.abs(data[i + 1] - prevFrameData[i + 1]) +
-            Math.abs(data[i + 2] - prevFrameData[i + 2]);
-
-          if (diff > 75) {
-            changedPixels++;
-            overlay.data[i] = 255;
-            overlay.data[i + 1] = 111;
-            overlay.data[i + 2] = 165;
-            overlay.data[i + 3] = 180;
-          }
-        }
+    async function processVideoFrame() {
+      if (!handActive || !camStream) return;
+      if (!processingFrame && video.readyState >= 2) {
+        processingFrame = true;
+        await handsModel.send({ image: video });
+        processingFrame = false;
       }
-
-      prevFrameData = new Uint8ClampedArray(data);
-      motionCtx.putImageData(overlay, 0, 0);
-
-      const totalPixels = w * h;
-      const motionScore = (changedPixels / totalPixels) * 100;
-      const clampedBar = Math.min(100, motionScore * 4);
-      motionMeterEl.style.width = `${clampedBar}%`;
-
-      const threshold = Number(sensitivityRange.value);
-      if (!isDrawing && Date.now() > motionCooldown && motionScore >= threshold) {
-        motionStatusEl.textContent = "✨ ตรวจพบการเคลื่อนไหว! กำลังนับถอยหลัง...";
-        startDraw(true);
-      } else if (!isDrawing && Date.now() > motionCooldown) {
-        motionStatusEl.textContent = `ตรวจจับการเคลื่อนไหว: พร้อม (${motionScore.toFixed(1)}%)`;
-      }
-
-      rafId = requestAnimationFrame(detectMotionLoop);
+      requestAnimationFrame(processVideoFrame);
     }
 
-    // Event Listeners
-    roomInput.addEventListener("input", () => {
-      roomDisplay.textContent = roomInput.value.trim() || "ป.1/A";
-    });
+    function onHandResults(results) {
+      if (!handActive) return;
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        const lm = results.multiHandLandmarks[0];
+        const thumbTip = lm[4];
+        const indexTip = lm[8];
+
+        // กลับด้านแกน X ให้ตรงกับภาพกระจก
+        const midX = (1 - (thumbTip.x + indexTip.x) / 2) * W;
+        const midY = ((thumbTip.y + indexTip.y) / 2) * H;
+
+        // คำนวณระยะห่างระหว่างปลายนิ้วโป้งกับปลายนิ้วชี้
+        const pinchDist = Math.hypot(thumbTip.x - indexTip.x, thumbTip.y - indexTip.y);
+        const isPinching = pinchDist < 0.065;
+
+        pointer.x = midX;
+        pointer.y = midY;
+        pointer.pinching = isPinching;
+        pointer.active = true;
+        aiStatusEl.textContent = isPinching ? "✊ กำลังหยิบของขวัญ!" : "✋ เห็นมือแล้ว! จีบนิ้วเพื่อหยิบ";
+      } else {
+        pointer.active = false;
+        pointer.pinching = false;
+        aiStatusEl.textContent = "ยกมือขึ้นหน้ากล้องได้เลย...";
+      }
+    }
+
+    // ---- Events ----
+    roomInput.addEventListener("input", renderUI);
 
     toggleEditBtn.addEventListener("click", () => {
       namesTextarea.value = students.join("\n");
@@ -898,27 +889,30 @@
         .map((s) => s.trim())
         .filter(Boolean);
       if (parsed.length === 0) {
-        alert("กรุณาใส่รายชื่อนักเรียนอย่างน้อย 1 คนครับ");
+        alert("กรุณาใส่รายชื่ออย่างน้อย 1 คนครับ");
         return;
       }
       students = parsed;
       winners = winners.filter((w) => students.includes(w));
       editAreaEl.classList.remove("show");
-      renderAll();
+      renderUI();
+    });
+
+    closeRevealBtn.addEventListener("click", () => {
+      revealPopup.classList.remove("show");
+      isPopupOpen = false;
+      spawnGifts();
     });
 
     resetBtn.addEventListener("click", () => {
-      if (isDrawing) return;
       winners = [];
       winnerNameEl.textContent = "-";
-      rollingNameEl.textContent = "พร้อมแล้วกดหรือโบกมือเลย!";
-      giftBox.classList.remove("opened", "shaking");
-      giftBox.textContent = "🎁";
-      highlightRollingStudent("");
-      renderAll();
+      revealPopup.classList.remove("show");
+      isPopupOpen = false;
+      spawnGifts();
+      renderUI();
     });
 
-    drawBtn.addEventListener("click", () => startDraw(false));
     toggleCamBtn.addEventListener("click", toggleCamera);
 
     soundToggleBtn.addEventListener("click", () => {
@@ -926,12 +920,10 @@
       soundToggleBtn.textContent = soundEnabled ? "🔊 เสียง: เปิด" : "🔇 เสียง: ปิด";
     });
 
-    sensitivityRange.addEventListener("input", () => {
-      sensitivityValueEl.textContent = sensitivityRange.value;
-    });
-
-    // เริ่มต้นหน้าเว็บ
-    renderAll();
+    // เริ่มทำงาน
+    spawnGifts();
+    renderUI();
+    requestAnimationFrame(drawLoop);
   </script>
 </body>
 </html>
