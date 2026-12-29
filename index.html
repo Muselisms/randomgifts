@@ -11,6 +11,8 @@
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <!-- MediaPipe Hands สำหรับตรวจจับมือและนิ้ว -->
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg-sky: #dff4ff;
@@ -275,7 +277,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transform: scaleX(-1); /* สะท้อนภาพเหมือนกระจก */
+      transform: scaleX(-1);
       opacity: 0;
       transition: opacity 0.3s ease;
     }
@@ -339,6 +341,23 @@
       font-weight: 700;
       color: #275b8c;
       text-align: center;
+    }
+
+    .db-status {
+      font-size: 0.8rem;
+      text-align: center;
+      color: #19734c;
+      background: #e6fff3;
+      border: 1.5px solid #42c98d;
+      border-radius: 12px;
+      padding: 6px;
+      font-weight: 700;
+    }
+
+    .db-status.error {
+      color: #b83b6e;
+      background: #fff3f8;
+      border-color: #ff9bc2;
     }
 
     .winner-card {
@@ -447,6 +466,8 @@
           🔊 เสียง: เปิด
         </button>
 
+        <div id="dbStatus" class="db-status">☁️ กำลังตรวจสอบฐานข้อมูล...</div>
+
         <div id="aiStatus" class="status-box">
           สถานะ: ยังไม่ได้เปิดกล้อง<br />(ตอนนี้ใช้เมาส์/นิ้วแตะจอลากเล่นได้)
         </div>
@@ -467,6 +488,22 @@
   </div>
 
   <script>
+    // =====================================================================
+    // 🔧 ตั้งค่าเชื่อมต่อ Supabase (นำค่าจาก Project Settings > API มาวางที่นี่)
+    // =====================================================================
+    const SUPABASE_URL = "ใส่_PROJECT_URL_ของคุณที่นี่";
+    const SUPABASE_ANON_KEY = "ใส่_ANON_PUBLIC_KEY_ของคุณที่นี่";
+    const TABLE_NAME = "random_gifts_state";
+
+    let supabaseClient = null;
+    if (
+      window.supabase &&
+      SUPABASE_URL.startsWith("https://") &&
+      !SUPABASE_ANON_KEY.includes("ใส่_")
+    ) {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
     // รายชื่อนักเรียนเริ่มต้น
     const DEFAULT_NAMES = [
       "น้องปั้น", "น้องฟ้า", "น้องท้อง", "น้องแท้น", "น้องมิทช์", "น้องพลอย",
@@ -480,6 +517,7 @@
     let winners = [];
     let soundEnabled = true;
     let isPopupOpen = false;
+    let loadTimer = null;
 
     // สถานะของขวัญบนจอ
     const canvas = document.getElementById("gameCanvas");
@@ -514,12 +552,75 @@
     const toggleCamBtn = document.getElementById("toggleCamBtn");
     const soundToggleBtn = document.getElementById("soundToggleBtn");
     const aiStatusEl = document.getElementById("aiStatus");
+    const dbStatusEl = document.getElementById("dbStatus");
     const winnerNameEl = document.getElementById("winnerName");
     const historyChipsEl = document.getElementById("historyChips");
     const revealPopup = document.getElementById("revealPopup");
     const revealEmojiEl = document.getElementById("revealEmoji");
     const revealNameEl = document.getElementById("revealName");
     const closeRevealBtn = document.getElementById("closeRevealBtn");
+
+    function setDbStatus(text, isError = false) {
+      dbStatusEl.textContent = text;
+      dbStatusEl.className = "db-status" + (isError ? " error" : "");
+    }
+
+    // โหลดข้อมูลห้องเรียนจาก Supabase
+    async function loadRoomFromDB() {
+      const room = roomInput.value.trim() || "ป.1/A";
+      if (!supabaseClient) {
+        setDbStatus("⚠️ ยังไม่ได้ใส่ค่า Supabase URL / Key", true);
+        return;
+      }
+      setDbStatus(`☁️ กำลังโหลดข้อมูลห้อง ${room}...`);
+      const { data, error } = await supabaseClient
+        .from(TABLE_NAME)
+        .select("students, winners")
+        .eq("room_name", room)
+        .maybeSingle();
+
+      if (error) {
+        setDbStatus(`❌ เชื่อมต่อไม่สำเร็จ: ${error.message}`, true);
+        return;
+      }
+
+      if (data) {
+        students = Array.isArray(data.students) && data.students.length > 0 ? data.students : [...DEFAULT_NAMES];
+        winners = Array.isArray(data.winners) ? data.winners : [];
+        winnerNameEl.textContent = winners.length > 0 ? winners[winners.length - 1] : "-";
+        setDbStatus(`✅ เชื่อมต่อ Supabase แล้ว (${room})`);
+      } else {
+        // ยังไม่มีห้องนี้ในฐานข้อมูล -> ใช้ค่าเริ่มต้นแล้วบันทึกสร้างแถวใหม่
+        students = [...DEFAULT_NAMES];
+        winners = [];
+        winnerNameEl.textContent = "-";
+        await saveRoomToDB();
+      }
+      renderUI();
+    }
+
+    // บันทึกข้อมูลห้องเรียนลง Supabase
+    async function saveRoomToDB() {
+      const room = roomInput.value.trim() || "ป.1/A";
+      if (!supabaseClient) return;
+      const { error } = await supabaseClient
+        .from(TABLE_NAME)
+        .upsert(
+          {
+            room_name: room,
+            students,
+            winners,
+            updated_at: new Date().toISOString()
+          },
+          { onConflict: "room_name" }
+        );
+
+      if (error) {
+        setDbStatus(`❌ บันทึกไม่สำเร็จ: ${error.message}`, true);
+      } else {
+        setDbStatus(`✅ บันทึกล่าสุดแล้ว (${room})`);
+      }
+    }
 
     // Web Audio API สำหรับเสียงเอฟเฟกต์
     let audioCtx = null;
@@ -601,7 +702,6 @@
         : [...students];
     }
 
-    // เช็กว่าจุด (x, y) อยู่ในกล่องรับของขวัญหรือไม่
     function isInsideDropBox(x, y) {
       return (
         x >= dropBox.x &&
@@ -634,15 +734,14 @@
         confetti({ particleCount: 120, spread: 85, origin: { y: 0.6 } });
       }
       renderUI();
+      saveRoomToDB();
     }
 
-    // อัปเดตตรรกะการหยิบ/ปล่อยของขวัญ
     function updateInteraction() {
       if (isPopupOpen) return;
 
       if (pointer.pinching) {
         if (!grabbedGift) {
-          // หาของขวัญที่ใกล้ที่สุดและอยู่ในระยะหยิบ
           for (let i = gifts.length - 1; i >= 0; i--) {
             const g = gifts[i];
             const dist = Math.hypot(pointer.x - g.x, pointer.y - g.y);
@@ -664,7 +763,6 @@
           if (isInsideDropBox(g.x, g.y)) {
             triggerReveal(g);
           } else {
-            // เด้งกลับตำแหน่งเดิม
             g.x = g.homeX;
             g.y = g.homeY;
           }
@@ -672,12 +770,10 @@
       }
     }
 
-    // วาดภาพทั้งหมดลงบน Canvas
     function drawLoop(time) {
       updateInteraction();
       ctx.clearRect(0, 0, W, H);
 
-      // 1. วาดกล่องเป้าหมายด้านล่าง (Drop Zone)
       const hoveringBox = grabbedGift && isInsideDropBox(grabbedGift.x, grabbedGift.y);
       ctx.save();
       ctx.fillStyle = hoveringBox ? "rgba(255, 111, 165, 0.92)" : "rgba(255, 255, 255, 0.88)";
@@ -698,7 +794,6 @@
       ctx.fillText(hoveringBox ? "เปิดดูชื่อผู้โชคดี 🎉" : "ลากมาใส่กล่องเพื่อสุ่มชื่อ", dropBox.x + dropBox.w / 2, dropBox.y + dropBox.h / 2 + 24);
       ctx.restore();
 
-      // 2. วาดของขวัญที่ลอยอยู่
       gifts.forEach((g) => {
         if (g !== grabbedGift) {
           const floatY = Math.sin(time * 0.0025 + g.phase) * 8;
@@ -706,12 +801,10 @@
         }
       });
 
-      // วาดชิ้นที่กำลังถูกหยิบไว้ด้านบนสุด
       if (grabbedGift) {
         drawGift(grabbedGift.x, grabbedGift.y, grabbedGift.r * 1.18, grabbedGift.emoji, true);
       }
 
-      // 3. วาดตัวชี้ตำแหน่งมือ (เมื่อเปิดกล้อง AI)
       if (handActive && pointer.active) {
         ctx.save();
         ctx.beginPath();
@@ -759,7 +852,6 @@
       c.closePath();
     }
 
-    // ---- ระบบควบคุมด้วยเมาส์/ทัชสกรีน (สำรอง) ----
     function getCanvasCoords(e) {
       const rect = canvas.getBoundingClientRect();
       return {
@@ -786,7 +878,6 @@
       pointer.pinching = false;
     });
 
-    // ---- ระบบ AI Hand Tracking (MediaPipe Hands) ----
     async function toggleCamera() {
       if (camStream) {
         stopCamera();
@@ -855,11 +946,9 @@
         const thumbTip = lm[4];
         const indexTip = lm[8];
 
-        // กลับด้านแกน X ให้ตรงกับภาพกระจก
         const midX = (1 - (thumbTip.x + indexTip.x) / 2) * W;
         const midY = ((thumbTip.y + indexTip.y) / 2) * H;
 
-        // คำนวณระยะห่างระหว่างปลายนิ้วโป้งกับปลายนิ้วชี้
         const pinchDist = Math.hypot(thumbTip.x - indexTip.x, thumbTip.y - indexTip.y);
         const isPinching = pinchDist < 0.065;
 
@@ -876,14 +965,18 @@
     }
 
     // ---- Events ----
-    roomInput.addEventListener("input", renderUI);
+    roomInput.addEventListener("input", () => {
+      renderUI();
+      clearTimeout(loadTimer);
+      loadTimer = setTimeout(loadRoomFromDB, 500);
+    });
 
     toggleEditBtn.addEventListener("click", () => {
       namesTextarea.value = students.join("\n");
       editAreaEl.classList.toggle("show");
     });
 
-    saveNamesBtn.addEventListener("click", () => {
+    saveNamesBtn.addEventListener("click", async () => {
       const parsed = namesTextarea.value
         .split(/\r?\n/)
         .map((s) => s.trim())
@@ -896,6 +989,7 @@
       winners = winners.filter((w) => students.includes(w));
       editAreaEl.classList.remove("show");
       renderUI();
+      await saveRoomToDB();
     });
 
     closeRevealBtn.addEventListener("click", () => {
@@ -904,13 +998,14 @@
       spawnGifts();
     });
 
-    resetBtn.addEventListener("click", () => {
+    resetBtn.addEventListener("click", async () => {
       winners = [];
       winnerNameEl.textContent = "-";
       revealPopup.classList.remove("show");
       isPopupOpen = false;
       spawnGifts();
       renderUI();
+      await saveRoomToDB();
     });
 
     toggleCamBtn.addEventListener("click", toggleCamera);
@@ -923,6 +1018,7 @@
     // เริ่มทำงาน
     spawnGifts();
     renderUI();
+    loadRoomFromDB();
     requestAnimationFrame(drawLoop);
   </script>
 </body>
