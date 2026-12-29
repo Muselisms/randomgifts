@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>จับฉลากแสนสนุก AR Hand Tracking </title>
+  <title>จับฉลากแสนสนุก AR Hand Tracking</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Kanit:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -488,19 +488,13 @@
   </div>
 
   <script>
-    // =====================================================================
-    // 🔧 ตั้งค่าเชื่อมต่อ Supabase (นำค่าจาก Project Settings > API มาวางที่นี่)
-    // =====================================================================
-    const SUPABASE_URL = "ใส่_PROJECT_URL_ของคุณที่นี่";
-    const SUPABASE_ANON_KEY = "ใส่_ANON_PUBLIC_KEY_ของคุณที่นี่";
+    // ตั้งค่าเชื่อมต่อ Supabase ของโปรเจกต์ Random gifts
+    const SUPABASE_URL = "https://riffwjvlgxnnvbxuwpnc.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_KViE0S97R0_bxK-zb_KiDg_uVj8yz1g";
     const TABLE_NAME = "random_gifts_state";
 
     let supabaseClient = null;
-    if (
-      window.supabase &&
-      SUPABASE_URL.startsWith("https://") &&
-      !SUPABASE_ANON_KEY.includes("ใส่_")
-    ) {
+    if (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY) {
       supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     }
 
@@ -569,7 +563,7 @@
     async function loadRoomFromDB() {
       const room = roomInput.value.trim() || "ป.1/A";
       if (!supabaseClient) {
-        setDbStatus("⚠️ ยังไม่ได้ใส่ค่า Supabase URL / Key", true);
+        setDbStatus("⚠️ ยังไม่ได้เริ่มต้น Supabase Client", true);
         return;
       }
       setDbStatus(`☁️ กำลังโหลดข้อมูลห้อง ${room}...`);
@@ -590,7 +584,6 @@
         winnerNameEl.textContent = winners.length > 0 ? winners[winners.length - 1] : "-";
         setDbStatus(`✅ เชื่อมต่อ Supabase แล้ว (${room})`);
       } else {
-        // ยังไม่มีห้องนี้ในฐานข้อมูล -> ใช้ค่าเริ่มต้นแล้วบันทึกสร้างแถวใหม่
         students = [...DEFAULT_NAMES];
         winners = [];
         winnerNameEl.textContent = "-";
@@ -964,7 +957,7 @@
       }
     }
 
-    // ---- Events ----
+    // Events
     roomInput.addEventListener("input", () => {
       renderUI();
       clearTimeout(loadTimer);
