@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>กิจกรรมจับฉลากแสนสนุก ป.1/A</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Kanit:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --bg-sky: #dff4ff;
+      --bg-cream: #fff9e6;
+      --card-bg: #ffffff;
+      --border-soft: #9ed2f0;
+      --ink: #253858;
+      --muted: #6c7f99;
+      --pink: #ff6fa5;
+      --pink-dark: #e04d84;
+      --yellow: #ffd15c;
+      --yellow-dark: #e4a924;
+      --green: #42c98d;
+      --blue: #4aa8ff;
+      --shadow: 0 10px 0 rgba(70, 120, 165, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Mali", "Kanit", sans-serif;
+      color: var(--ink);
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 18%, #ffe8f1 0%, transparent 28%),
+        radial-gradient(circle at 88% 15%, #fff0b8 0%, transparent 30%),
+        linear-gradient(180deg, var(--bg-sky) 0%, var(--bg-cream) 100%);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .app-frame {
+      width: 100%;
+      max-width: 1380px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 5px solid #ffffff;
+      border-radius: 32px;
+      box-shadow: 0 18px 40px rgba(48, 86, 128, 0.15);
+      padding: 18px 22px 24px;
+    }
+
+    /* ส่วนหัว */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .badge-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: #fff;
+      border: 3px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 8px 18px;
+      box-shadow: 0 5px 0 var(--border-soft);
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .room-input {
+      border: 2px dashed var(--pink);
+      border-radius: 12px;
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--pink-dark);
+      width: 120px;
+      text-align: center;
+      background: #fff7fa;
+    }
+
+    .stats-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat-pill {
+      background: #fff;
+      border: 3px solid #ffd56b;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      box-shadow: 0 4px 0 #f2c34b;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-weight: 700;
+      border: none;
+      border-radius: 18px;
+      padding: 10px 16px;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.95rem;
+    }
+
+    .btn:active {
+      transform: translateY(3px);
+    }
+
+    .btn-secondary {
+      background: #eef7ff;
+      color: #275b8c;
+      border: 2.5px solid #9bd0ff;
+      box-shadow: 0 4px 0 #9bd0ff;
+    }
+
+    .btn-warning {
+      background: var(--yellow);
+      color: #5c3b00;
+      border: 2.5px solid var(--yellow-dark);
+      box-shadow: 0 4px 0 var(--yellow-dark);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #ff8db8 0%, var(--pink) 100%);
+      color: #fff;
+      border: 3px solid var(--pink-dark);
+      box-shadow: 0 7px 0 var(--pink-dark);
+      font-size: 1.35rem;
+      padding: 14px 34px;
+      border-radius: 999px;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* โครงสร้าง 3 คอลัมน์ */
+    .board {
+      display: grid;
+      grid-template-columns: 300px 1fr 340px;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1120px) {
+      .board {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--card-bg);
+      border: 3.5px solid var(--border-soft);
+      border-radius: 26px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      text-align: center;
+      color: #2c557d;
+    }
+
+    /* คอลัมน์ซ้าย: รายชื่อนักเรียน */
+    .student-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .student-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 16px;
+      background: #f5fbff;
+      border: 2px solid #cbe8fc;
+      font-weight: 700;
+      transition: all 0.2s ease;
+    }
+
+    .student-item.active-roll {
+      background: #fff1b8;
+      border-color: #f4b41a;
+      transform: scale(1.03);
+    }
+
+    .student-item.winner {
+      background: #e6fff3;
+      border-color: #42c98d;
+      color: #19734c;
+      opacity: 0.72;
+      text-decoration: line-through;
+    }
+
+    .student-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: #ffe3ee;
+      font-size: 1rem;
+    }
+
+    .edit-area {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .edit-area.show {
+      display: flex;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      border-radius: 16px;
+      border: 2.5px solid var(--border-soft);
+      padding: 10px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      resize: vertical;
+    }
+
+    .option-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    /* คอลัมน์กลาง: เวทีจับฉลาก */
+    .stage {
+      background: linear-gradient(180deg, #fffdf4 0%, #fff2f8 100%);
+      border: 4px solid #ffd56b;
+      border-radius: 28px;
+      padding: 22px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      min-height: 520px;
+    }
+
+    .hero-heading {
+      margin: 0;
+      font-size: clamp(1.7rem, 3vw, 2.5rem);
+      font-weight: 700;
+      color: #ff4f93;
+      text-shadow: 0 3px 0 #fff, 0 6px 0 rgba(255, 111, 165, 0.22);
+    }
+
+    .room-sub {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #3678b5;
+      margin-top: 2px;
+    }
+
+    .gift-stage {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      display: grid;
+      place-items: center;
+      margin: 12px 0;
+    }
+
+    .gift-glow {
+      position: absolute;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 224, 102, 0.85) 0%, rgba(255, 224, 102, 0) 70%);
+      animation: pulseGlow 2.2s infinite ease-in-out;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(0.92); opacity: 0.7; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+
+    .gift-box {
+      font-size: 7.5rem;
+      line-height: 1;
+      z-index: 2;
+      user-select: none;
+      transition: transform 0.25s ease;
+    }
+
+    .gift-box.shaking {
+      animation: shakeGift 0.22s infinite ease-in-out;
+    }
+
+    @keyframes shakeGift {
+      0% { transform: rotate(-10deg) scale(1.06); }
+      50% { transform: rotate(10deg) scale(1.12); }
+      100% { transform: rotate(-10deg) scale(1.06); }
+    }
+
+    .gift-box.opened {
+      transform: scale(1.22);
+    }
+
+    .rolling-name {
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.5rem, 2.8vw, 2.3rem);
+      font-weight: 700;
+      color: #21466b;
+      background: #ffffff;
+      border: 3px dashed #7cc4ff;
+      border-radius: 22px;
+      padding: 10px 24px;
+      width: min(100%, 440px);
+      margin-bottom: 14px;
+    }
+
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(37, 56, 88, 0.55);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      color: #fff;
+      font-size: 6rem;
+      font-weight: 700;
+      text-shadow: 0 8px 0 var(--pink-dark);
+    }
+
+    .countdown-overlay.show {
+      display: flex;
+    }
+
+    /* คอลัมน์ขวา: AI Motion & ผลลัพธ์ */
+    .camera-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #1d2c3d;
+      border: 3px solid #79c2ff;
+    }
+
+    video, .motion-canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1); /* สะท้อนภาพเหมือนกระจกให้เด็กโบกมือง่าย */
+    }
+
+    .motion-canvas {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.55;
+    }
+
+    .camera-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #dceeff;
+      font-size: 0.95rem;
+      padding: 12px;
+      text-align: center;
+      background: #23384d;
+    }
+
+    .meter-wrap {
+      background: #eef6fc;
+      border-radius: 999px;
+      height: 16px;
+      overflow: hidden;
+      border: 2px solid #b5defa;
+    }
+
+    .meter-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #42c98d, #ffd15c, #ff6fa5);
+      transition: width 0.1s linear;
+    }
+
+    .status-text {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #2f5b85;
+      text-align: center;
+    }
+
+    .controls-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .controls-row .btn {
+      flex: 1;
+      justify-content: center;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+    }
+
+    .winner-card {
+      background: linear-gradient(180deg, #fff8db 0%, #ffe6f0 100%);
+      border: 3px solid #ff9bc2;
+      border-radius: 22px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .winner-label {
+      font-size: 0.95rem;
+      color: #b83b6e;
+      font-weight: 700;
+    }
+
+    .winner-name {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #1d3c5e;
+      margin: 4px 0;
+    }
+
+    .history-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 6px;
+    }
+
+    .chip {
+      background: #fff;
+      border: 1.5px solid #ffd0e2;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.82rem;
+      color: #6b4c5c;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-frame">
+    <!-- แถบด้านบน -->
+    <header class="topbar">
+      <div class="badge-title">
+        <span>🎁 กิจกรรมจับฉลากแสนสนุก</span>
+        <input id="roomInput" class="room-input" type="text" value="ป.1/A" aria-label="ชื่อห้องเรียน" />
+      </div>
+
+      <div class="stats-group">
+        <div class="stat-pill">👦👧 ทั้งหมด: <span id="totalCount">0</span> คน</div>
+        <div class="stat-pill">🎉 ได้รับแล้ว: <span id="drawnCount">0</span> คน</div>
+        <button id="toggleEditBtn" class="btn btn-secondary" type="button">✏️ แก้ไขรายชื่อ</button>
+        <button id="resetBtn" class="btn btn-warning" type="button">🔄 รีเซ็ต</button>
+      </div>
+    </header>
+
+    <!-- กระดานหลัก 3 ส่วน -->
+    <main class="board">
+      <!-- ฝั่งซ้าย: รายชื่อนักเรียน -->
+      <aside class="panel">
+        <h2 class="panel-title">📋 รายชื่อนักเรียน</h2>
+
+        <div id="editArea" class="edit-area">
+          <textarea id="namesTextarea" placeholder="พิมพ์ชื่อนักเรียนบรรทัดละ 1 คน..."></textarea>
+          <button id="saveNamesBtn" class="btn btn-secondary" type="button">💾 บันทึกรายชื่อ</button>
+        </div>
+
+        <ul id="studentList" class="student-list"></ul>
+
+        <label class="option-row">
+          <input id="excludeWinnerCheckbox" type="checkbox" checked />
+          ตัดชื่อคนที่ได้ไปแล้วออกจากการสุ่ม
+        </label>
+      </aside>
+
+      <!-- ตรงกลาง: เวทีจับฉลาก -->
+      <section class="stage">
+        <div id="countdownOverlay" class="countdown-overlay">3</div>
+
+        <div>
+          <h1 class="hero-heading">สุขสันต์วันจับฉลาก!</h1>
+          <div id="roomDisplay" class="room-sub">ป.1/A</div>
+        </div>
+
+        <div class="gift-stage">
+          <div class="gift-glow"></div>
+          <div id="giftBox" class="gift-box" aria-hidden="true">🎁</div>
+        </div>
+
+        <div id="rollingName" class="rolling-name">พร้อมแล้วกดหรือโบกมือเลย!</div>
+
+        <button id="drawBtn" class="btn btn-primary" type="button">🎉 เริ่มจับฉลาก!</button>
+      </section>
+
+      <!-- ฝั่งขวา: กล้อง AI Motion และผลลัพธ์ -->
+      <aside class="panel">
+        <h2 class="panel-title">📷 AI Motion จับการเคลื่อนไหว</h2>
+
+        <div class="camera-box">
+          <video id="video" playsinline muted autoplay></video>
+          <canvas id="motionCanvas" class="motion-canvas"></canvas>
+          <div id="cameraPlaceholder" class="camera-placeholder">
+            <div>กด "เปิดกล้อง" แล้วโบกมือหน้าจอ<br />เพื่อเริ่มจับฉลากอัตโนมัติ</div>
+          </div>
+        </div>
+
+        <div class="meter-wrap" title="ระดับการเคลื่อนไหว">
+          <div id="motionMeter" class="meter-bar"></div>
+        </div>
+
+        <div id="motionStatus" class="status-text">ตรวจจับการเคลื่อนไหว: ปิดอยู่</div>
+
+        <label class="option-row">
+          ความไว:
+          <input id="sensitivityRange" type="range" min="8" max="45" value="20" style="flex:1;" />
+          <span id="sensitivityValue">20</span>
+        </label>
+
+        <div class="controls-row">
+          <button id="toggleCamBtn" class="btn btn-secondary" type="button">🎥 เปิดกล้อง</button>
+          <button id="soundToggleBtn" class="btn btn-secondary" type="button">🔊 เสียง: เปิด</button>
+        </div>
+
+        <div class="winner-card">
+          <div class="winner-label">✨ ยินดีด้วยจ้า! ✨</div>
+          <div id="winnerName" class="winner-name">-</div>
+          <div id="historyChips" class="history-chips"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Canvas ซ่อนไว้สำหรับคำนวณ Frame Differencing -->
+  <canvas id="processCanvas" width="160" height="120" style="display:none;"></canvas>
+
+  <script>
+    // รายชื่อเริ่มต้น (ปรับแก้ได้ผ่านปุ่ม "แก้ไขรายชื่อ")
+    const DEFAULT_NAMES = [
+      "น้องปั้น", "น้องฟ้า", "น้องท้อง", "น้องแท้น", "น้องมิทช์", "น้องพลอย",
+      "น้องกอแก้ว", "น้องแพรว", "น้องต้นกล้า", "น้องใบหม่อน", "น้องภูมิ", "น้องอิงฟ้า",
+      "น้องวิน", "น้องข้าวหอม", "น้องกันต์", "น้องน้ำมนต์", "น้องพีท", "น้องมะปราง",
+      "น้องธาม", "น้องปลายฝน", "น้องคิม", "น้องอันดา", "น้องบอส", "น้องใบบัว",
+      "น้องเจมส์", "น้องมีนา", "น้องฟลุ๊ค", "น้องซาร่า"
+    ];
+
+    const AVATARS = ["🧒", "👧", "🐻", "🐰", "🦊", "🐼", "🐱", "🐸"];
+
+    let students = [...DEFAULT_NAMES];
+    let winners = [];
+    let isDrawing = false;
+    let soundEnabled = true;
+
+    // ตัวแปรสำหรับกล้องและ Motion Detection
+    let stream = null;
+    let rafId = null;
+    let prevFrameData = null;
+    let motionCooldown = 0;
+
+    // อ้างอิง DOM
+    const roomInput = document.getElementById("roomInput");
+    const roomDisplay = document.getElementById("roomDisplay");
+    const totalCountEl = document.getElementById("totalCount");
+    const drawnCountEl = document.getElementById("drawnCount");
+    const studentListEl = document.getElementById("studentList");
+    const editAreaEl = document.getElementById("editArea");
+    const namesTextarea = document.getElementById("namesTextarea");
+    const toggleEditBtn = document.getElementById("toggleEditBtn");
+    const saveNamesBtn = document.getElementById("saveNamesBtn");
+    const excludeWinnerCheckbox = document.getElementById("excludeWinnerCheckbox");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const giftBox = document.getElementById("giftBox");
+    const rollingNameEl = document.getElementById("rollingName");
+    const drawBtn = document.getElementById("drawBtn");
+    const countdownOverlay = document.getElementById("countdownOverlay");
+
+    const video = document.getElementById("video");
+    const cameraPlaceholder = document.getElementById("cameraPlaceholder");
+    const toggleCamBtn = document.getElementById("toggleCamBtn");
+    const soundToggleBtn = document.getElementById("soundToggleBtn");
+    const motionStatusEl = document.getElementById("motionStatus");
+    const motionMeterEl = document.getElementById("motionMeter");
+    const sensitivityRange = document.getElementById("sensitivityRange");
+    const sensitivityValueEl = document.getElementById("sensitivityValue");
+
+    const processCanvas = document.getElementById("processCanvas");
+    const processCtx = processCanvas.getContext("2d", { willReadFrequently: true });
+    const motionCanvas = document.getElementById("motionCanvas");
+    const motionCtx = motionCanvas.getContext("2d");
+
+    const winnerNameEl = document.getElementById("winnerName");
+    const historyChipsEl = document.getElementById("historyChips");
+
+    // Web Audio API สำหรับเสียงเอฟเฟกต์แบบไม่ต้องโหลดไฟล์
+    let audioCtx = null;
+    function playTone(freq, duration = 0.08, type = "sine", volume = 0.12) {
+      if (!soundEnabled) return;
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        audioCtx = new AudioContextClass();
+      }
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.value = volume;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playCelebration() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+        setTimeout(() => playTone(freq, 0.18, "triangle", 0.16), idx * 95);
+      });
+    }
+
+    function renderAll() {
+      roomDisplay.textContent = roomInput.value.trim() || "ป.1/A";
+      totalCountEl.textContent = students.length;
+      drawnCountEl.textContent = winners.length;
+
+      studentListEl.innerHTML = "";
+      students.forEach((name, index) => {
+        const isWinner = winners.includes(name);
+        const li = document.createElement("li");
+        li.className = "student-item" + (isWinner ? " winner" : "");
+        li.dataset.name = name;
+        li.innerHTML = `
+          <span class="student-left">
+            <span class="avatar">${AVATARS[index % AVATARS.length]}</span>
+            <span>${escapeHtml(name)}</span>
+          </span>
+          <span>${isWinner ? "✅" : "🎁"}</span>
+        `;
+        studentListEl.appendChild(li);
+      });
+
+      historyChipsEl.innerHTML = winners
+        .slice(-8)
+        .map((w) => `<span class="chip">🎉 ${escapeHtml(w)}</span>`)
+        .join("");
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function getPool() {
+      if (!excludeWinnerCheckbox.checked) return [...students];
+      const pool = students.filter((n) => !winners.includes(n));
+      return pool;
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    async function startDraw(withCountdown = false) {
+      if (isDrawing) return;
+
+      const pool = getPool();
+      if (pool.length === 0) {
+        alert("จับครบทุกคนแล้ว! กดปุ่ม 'รีเซ็ต' เพื่อเริ่มใหม่ได้เลยครับ");
+        return;
+      }
+
+      isDrawing = true;
+      drawBtn.disabled = true;
+      giftBox.classList.remove("opened");
+      giftBox.classList.add("shaking");
+
+      if (withCountdown) {
+        countdownOverlay.classList.add("show");
+        for (let n = 3; n >= 1; n--) {
+          countdownOverlay.textContent = n;
+          playTone(440 + (4 - n) * 110, 0.14, "sine", 0.14);
+          await sleep(650);
+        }
+        countdownOverlay.classList.remove("show");
+      }
+
+      // สุ่มหมุนชื่อแบบค่อยๆ ช้าลง
+      const totalTicks = 28;
+      for (let i = 0; i < totalTicks; i++) {
+        const candidate = pool[Math.floor(Math.random() * pool.length)];
+        rollingNameEl.textContent = candidate;
+        highlightRollingStudent(candidate);
+        playTone(620 + (i % 5) * 60, 0.045, "square", 0.04);
+        await sleep(45 + i * 9);
+      }
+
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      rollingNameEl.textContent = `🎊 ${chosen} 🎊`;
+      winnerNameEl.textContent = chosen;
+      highlightRollingStudent(chosen);
+
+      if (!winners.includes(chosen)) {
+        winners.push(chosen);
+      }
+
+      giftBox.classList.remove("shaking");
+      giftBox.classList.add("opened");
+      giftBox.textContent = "🎊";
+      setTimeout(() => {
+        giftBox.textContent = "🎁";
+      }, 1800);
+
+      playCelebration();
+      launchConfetti();
+      renderAll();
+
+      motionCooldown = Date.now() + 4500; // กันการจับซ้ำทันทีหลังได้ผู้โชคดี
+      isDrawing = false;
+      drawBtn.disabled = false;
+    }
+
+    function highlightRollingStudent(name) {
+      document.querySelectorAll(".student-item").forEach((el) => {
+        el.classList.toggle("active-roll", el.dataset.name === name);
+      });
+    }
+
+    function launchConfetti() {
+      if (typeof confetti !== "function") return;
+      confetti({
+        particleCount: 110,
+        spread: 80,
+        origin: { y: 0.6 }
+      });
+    }
+
+    // ระบบจับการเคลื่อนไหว (Frame Differencing)
+    async function toggleCamera() {
+      if (stream) {
+        stopCamera();
+        return;
+      }
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: 640, height: 480, facingMode: "user" },
+          audio: false
+        });
+        video.srcObject = stream;
+        cameraPlaceholder.style.display = "none";
+        toggleCamBtn.textContent = "⏹️ ปิดกล้อง";
+        motionStatusEl.textContent = "ตรวจจับการเคลื่อนไหว: โบกมือหน้ากล้องได้เลย!";
+        prevFrameData = null;
+        detectMotionLoop();
+      } catch (err) {
+        motionStatusEl.textContent = "ไม่สามารถเปิดกล้องได้ (กรุณาอนุญาตสิทธิ์กล้องหรือใช้ HTTPS/localhost)";
+      }
+    }
+
+    function stopCamera() {
+      if (rafId) cancelAnimationFrame(rafId);
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+      }
+      video.srcObject = null;
+      motionCtx.clearRect(0, 0, motionCanvas.width, motionCanvas.height);
+      cameraPlaceholder.style.display = "flex";
+      toggleCamBtn.textContent = "🎥 เปิดกล้อง";
+      motionMeterEl.style.width = "0%";
+      motionStatusEl.textContent = "ตรวจจับการเคลื่อนไหว: ปิดอยู่";
+    }
+
+    function detectMotionLoop() {
+      if (!stream) return;
+
+      const w = processCanvas.width;
+      const h = processCanvas.height;
+      motionCanvas.width = w;
+      motionCanvas.height = h;
+
+      processCtx.drawImage(video, 0, 0, w, h);
+      const frame = processCtx.getImageData(0, 0, w, h);
+      const data = frame.data;
+
+      const overlay = motionCtx.createImageData(w, h);
+      let changedPixels = 0;
+
+      if (prevFrameData) {
+        for (let i = 0; i < data.length; i += 4) {
+          const diff =
+            Math.abs(data[i] - prevFrameData[i]) +
+            Math.abs(data[i + 1] - prevFrameData[i + 1]) +
+            Math.abs(data[i + 2] - prevFrameData[i + 2]);
+
+          if (diff > 75) {
+            changedPixels++;
+            overlay.data[i] = 255;
+            overlay.data[i + 1] = 111;
+            overlay.data[i + 2] = 165;
+            overlay.data[i + 3] = 180;
+          }
+        }
+      }
+
+      prevFrameData = new Uint8ClampedArray(data);
+      motionCtx.putImageData(overlay, 0, 0);
+
+      const totalPixels = w * h;
+      const motionScore = (changedPixels / totalPixels) * 100;
+      const clampedBar = Math.min(100, motionScore * 4);
+      motionMeterEl.style.width = `${clampedBar}%`;
+
+      const threshold = Number(sensitivityRange.value);
+      if (!isDrawing && Date.now() > motionCooldown && motionScore >= threshold) {
+        motionStatusEl.textContent = "✨ ตรวจพบการเคลื่อนไหว! กำลังนับถอยหลัง...";
+        startDraw(true);
+      } else if (!isDrawing && Date.now() > motionCooldown) {
+        motionStatusEl.textContent = `ตรวจจับการเคลื่อนไหว: พร้อม (${motionScore.toFixed(1)}%)`;
+      }
+
+      rafId = requestAnimationFrame(detectMotionLoop);
+    }
+
+    // Event Listeners
+    roomInput.addEventListener("input", () => {
+      roomDisplay.textContent = roomInput.value.trim() || "ป.1/A";
+    });
+
+    toggleEditBtn.addEventListener("click", () => {
+      namesTextarea.value = students.join("\n");
+      editAreaEl.classList.toggle("show");
+    });
+
+    saveNamesBtn.addEventListener("click", () => {
+      const parsed = namesTextarea.value
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (parsed.length === 0) {
+        alert("กรุณาใส่รายชื่อนักเรียนอย่างน้อย 1 คนครับ");
+        return;
+      }
+      students = parsed;
+      winners = winners.filter((w) => students.includes(w));
+      editAreaEl.classList.remove("show");
+      renderAll();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      if (isDrawing) return;
+      winners = [];
+      winnerNameEl.textContent = "-";
+      rollingNameEl.textContent = "พร้อมแล้วกดหรือโบกมือเลย!";
+      giftBox.classList.remove("opened", "shaking");
+      giftBox.textContent = "🎁";
+      highlightRollingStudent("");
+      renderAll();
+    });
+
+    drawBtn.addEventListener("click", () => startDraw(false));
+    toggleCamBtn.addEventListener("click", toggleCamera);
+
+    soundToggleBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundToggleBtn.textContent = soundEnabled ? "🔊 เสียง: เปิด" : "🔇 เสียง: ปิด";
+    });
+
+    sensitivityRange.addEventListener("input", () => {
+      sensitivityValueEl.textContent = sensitivityRange.value;
+    });
+
+    // เริ่มต้นหน้าเว็บ
+    renderAll();
+  </script>
+</body>
+</html>
